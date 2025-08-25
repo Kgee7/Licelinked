@@ -11,6 +11,9 @@ import { automatedAIResponseWithData } from '@/ai/flows/whatsapp-response-genera
 import { summarizeWhatsappConversation } from '@/ai/flows/whatsapp-message-summarizer';
 import { nanoid } from 'nanoid';
 import { useToast } from '@/hooks/use-toast';
+import { useAtomValue } from 'jotai';
+import { companiesAtom } from '@/lib/data';
+import type { Company } from '@/lib/types';
 
 export interface Message {
   id: string;
@@ -22,12 +25,31 @@ interface ChatPanelProps {
   initialMessages?: Message[];
 }
 
+// Helper to format company data to match the Zod schema for the AI flow
+const formatAllCompanyDataForAI = (companies: Company[]) => {
+  return companies.map(company => ({
+    companyName: company.name,
+    subscriptionStatus: company.subscriptionStatus,
+    licenses: company.licenses.map(l => ({
+      ...l,
+      startDate: l.startDate.toISOString().split('T')[0],
+      expirationDate: l.expirationDate.toISOString().split('T')[0],
+    })),
+    workers: company.workers.map(w => ({
+      ...w,
+      passportExpiration: w.passportExpiration.toISOString().split('T')[0],
+      residencyExpiration: w.residencyExpiration.toISOString().split('T')[0],
+    })),
+  }));
+};
+
 export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
+  const companies = useAtomValue(companiesAtom);
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -64,7 +86,12 @@ export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
     setIsLoading(true);
     
     try {
-        const result = await automatedAIResponseWithData({ query: input, companyName: 'Innovate Solutions Ltd.' });
+        const allCompanyDataForAI = formatAllCompanyDataForAI(companies);
+        const result = await automatedAIResponseWithData({ 
+          query: input, 
+          companyName: 'Innovate Solutions Ltd.',
+          allCompanies: allCompanyDataForAI
+        });
         const aiMessage: Message = { id: nanoid(), role: 'assistant', content: result.response };
         setMessages(prev => [...prev, aiMessage]);
     } catch (error) {

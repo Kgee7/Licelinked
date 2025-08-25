@@ -10,7 +10,6 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import { mockCompanies } from '@/lib/data';
 import type { Company, License, Worker } from '@/lib/types';
 
 // Define schemas for company and worker data (replace with actual schemas)
@@ -39,6 +38,8 @@ const CompanyDataSchema = z.object({
 const AutomatedAIResponseWithDataInputSchema = z.object({
   query: z.string().describe('The user query from WhatsApp'),
   companyName: z.string().describe('The name of the company the user is asking about'),
+  // Add a field to pass the entire dataset to the flow
+  allCompanies: z.array(CompanyDataSchema).describe('A list of all companies and their data.'),
 });
 export type AutomatedAIResponseWithDataInput = z.infer<typeof AutomatedAIResponseWithDataInputSchema>;
 
@@ -65,22 +66,23 @@ const formatCompanyDataForAI = (company: Company) => {
   };
 };
 
-// Define a tool to fetch company data
+// Define a tool to fetch company data from the provided list
 const getCompanyData = ai.defineTool(
   {
     name: 'getCompanyData',
-    description: 'Fetches company data including licenses and worker information.',
+    description: 'Fetches company data including licenses and worker information from the provided list of all companies.',
     inputSchema: z.object({
       companyName: z.string().describe('The name of the company to fetch data for.'),
+      allCompanies: z.array(CompanyDataSchema).describe('The list of all available companies.'),
     }),
     outputSchema: z.union([CompanyDataSchema, z.object({ error: z.string() })]),
   },
   async (input) => {
-    console.log(`Fetching company data for ${input.companyName}`);
-    const company = mockCompanies.find(c => c.name.toLowerCase() === input.companyName.toLowerCase());
+    console.log(`Searching for company data for ${input.companyName}`);
+    const company = input.allCompanies.find(c => c.companyName.toLowerCase() === input.companyName.toLowerCase());
     
     if (company) {
-      return formatCompanyDataForAI(company);
+      return company;
     }
     
     return { error: `Company with name "${input.companyName}" not found.` };
@@ -94,11 +96,11 @@ const prompt = ai.definePrompt({
   tools: [getCompanyData],
   system: `You are a helpful AI chatbot assistant responding to user queries on WhatsApp.
   You have access to company data and can use it to answer questions about licenses and employees.
-  If the user asks about a company's licenses or employees, use the getCompanyData tool to retrieve the information.
+  To get data for a specific company, you must use the getCompanyData tool. You MUST pass the user's requested company name and the entire 'allCompanies' list to the tool.
   Present the information in a concise and user-friendly format, like a summary.
   If the tool returns an error that the company is not found, inform the user politely.
   If you don't have the information for other reasons, respond politely and say you are unable to assist.`, 
-  prompt: `The user is asking about the company: "{{companyName}}". Here is their query: "{{query}}"`,
+  prompt: `The user is asking about the company: "{{companyName}}". Here is their query: "{{query}}". Here is all the available company data: {{json allCompanies}}`,
   config: {
     safetySettings: [
       {
@@ -128,6 +130,8 @@ const automatedAIResponseWithDataFlow = ai.defineFlow(
     outputSchema: AutomatedAIResponseWithDataOutputSchema,
   },
   async input => {
+    // The tool needs both the target companyName and the full list (allCompanies)
+    // The prompt call will automatically pass the correct inputs to the tool.
     const {output} = await prompt(input);
     return output!;
   }
