@@ -1,16 +1,41 @@
-import Image from "next/image";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
-import { Switch } from "@/components/ui/switch";
+
+'use client';
+
+import React, { useState } from 'react';
+import Image from 'next/image';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
+import { Switch } from '@/components/ui/switch';
+import { useToast } from '@/hooks/use-toast';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Terminal } from 'lucide-react';
 
 export default function SettingsPage() {
+  const [isConnected, setIsConnected] = useState(true);
+  const { toast } = useToast();
+
+  const handleConnectionToggle = () => {
+    setIsConnected(!isConnected);
+    toast({
+      title: `WhatsApp ${!isConnected ? 'Connected' : 'Disconnected'}`,
+      description: `Your account has been successfully ${!isConnected ? 'linked' : 'unlinked'}.`,
+    });
+  };
+
+  const handleSavePreferences = () => {
+    toast({
+      title: 'Preferences Saved',
+      description: 'Your notification settings have been updated.',
+    });
+  };
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <h1 className="text-2xl font-semibold">Settings</h1>
-      
+
       <Card>
         <CardHeader>
           <CardTitle>WhatsApp Integration</CardTitle>
@@ -18,34 +43,46 @@ export default function SettingsPage() {
             Connect your WhatsApp account to send automated notifications and use the chat feature.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col md:flex-row items-center gap-6">
-          <div className="flex-shrink-0">
-            <Image 
-              src="https://placehold.co/200x200.png"
-              width={200}
-              height={200}
-              alt="WhatsApp QR Code Placeholder"
-              className="rounded-lg border p-1"
-              data-ai-hint="qr code"
-            />
-          </div>
-          <div className="space-y-4">
-            <h3 className="font-semibold text-lg">Scan to connect</h3>
-            <p className="text-sm text-muted-foreground">
-              1. Open WhatsApp on your phone.
-              <br />
-              2. Go to Settings &gt; Linked Devices.
-              <br />
-              3. Tap on &apos;Link a Device&apos; and scan the QR code.
-            </p>
-            <div className="flex items-center space-x-2 rounded-md border border-green-200 bg-green-50 p-3">
-              <div className="h-2.5 w-2.5 rounded-full bg-green-600 animate-pulse"></div>
-              <p className="text-sm font-medium text-green-800">Status: Connected</p>
+        <CardContent className="space-y-6">
+          {!isConnected ? (
+             <div className="flex flex-col md:flex-row items-center gap-6">
+                <div className="flex-shrink-0">
+                    <Image
+                    src="https://placehold.co/200x200.png"
+                    width={200}
+                    height={200}
+                    alt="WhatsApp QR Code Placeholder"
+                    className="rounded-lg border p-1"
+                    data-ai-hint="qr code"
+                    />
+                </div>
+                <div className="space-y-4">
+                    <h3 className="font-semibold text-lg">Scan to connect</h3>
+                    <p className="text-sm text-muted-foreground">
+                    1. Open WhatsApp on your phone.
+                    <br />
+                    2. Go to Settings &gt; Linked Devices.
+                    <br />
+                    3. Tap on &apos;Link a Device&apos; and scan the QR code.
+                    </p>
+                    <Button onClick={handleConnectionToggle}>Simulate Connection</Button>
+                </div>
             </div>
-          </div>
+          ) : (
+            <Alert>
+                <Terminal className="h-4 w-4" />
+                <AlertTitle>WhatsApp Connected</AlertTitle>
+                <AlertDescription className="flex items-center justify-between">
+                    <span>Your account is successfully linked.</span>
+                    <Button variant="destructive" size="sm" onClick={handleConnectionToggle}>
+                    Disconnect
+                    </Button>
+                </AlertDescription>
+            </Alert>
+          )}
         </CardContent>
       </Card>
-      
+
       <Separator />
 
       <Card>
@@ -58,7 +95,9 @@ export default function SettingsPage() {
         <CardContent className="space-y-6">
           <div className="flex items-center justify-between space-x-2 rounded-lg border p-4">
             <div className="space-y-0.5">
-              <Label htmlFor="enable-notifications" className="text-base">Enable Notifications</Label>
+              <Label htmlFor="enable-notifications" className="text-base">
+                Enable Notifications
+              </Label>
               <p className="text-sm text-muted-foreground">
                 Turn on or off all automated WhatsApp notifications.
               </p>
@@ -80,21 +119,21 @@ export default function SettingsPage() {
                 <Label htmlFor="second-reminder">Second Reminder</Label>
                 <div className="flex items-center gap-2">
                   <Input id="second-reminder" type="number" defaultValue="30" />
-                   <span className="text-sm text-muted-foreground">days before</span>
+                  <span className="text-sm text-muted-foreground">days before</span>
                 </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="final-reminder">Final Reminder</Label>
-                 <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2">
                   <Input id="final-reminder" type="number" defaultValue="3" />
-                   <span className="text-sm text-muted-foreground">days before</span>
+                  <span className="text-sm text-muted-foreground">days before</span>
                 </div>
               </div>
             </div>
           </div>
-          
+
           <div className="flex justify-end">
-            <Button>Save Preferences</Button>
+            <Button onClick={handleSavePreferences}>Save Preferences</Button>
           </div>
         </CardContent>
       </Card>
