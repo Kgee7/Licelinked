@@ -1,0 +1,103 @@
+import Image from "next/image";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
+
+export default function SettingsPage() {
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <h1 className="text-2xl font-semibold">Settings</h1>
+      
+      <Card>
+        <CardHeader>
+          <CardTitle>WhatsApp Integration</CardTitle>
+          <CardDescription>
+            Connect your WhatsApp account to send automated notifications and use the chat feature.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col md:flex-row items-center gap-6">
+          <div className="flex-shrink-0">
+            <Image 
+              src="https://placehold.co/200x200.png"
+              width={200}
+              height={200}
+              alt="WhatsApp QR Code Placeholder"
+              className="rounded-lg border p-1"
+              data-ai-hint="qr code"
+            />
+          </div>
+          <div className="space-y-4">
+            <h3 className="font-semibold text-lg">Scan to connect</h3>
+            <p className="text-sm text-muted-foreground">
+              1. Open WhatsApp on your phone.
+              <br />
+              2. Go to Settings &gt; Linked Devices.
+              <br />
+              3. Tap on &apos;Link a Device&apos; and scan the QR code.
+            </p>
+            <div className="flex items-center space-x-2 rounded-md border border-green-200 bg-green-50 p-3">
+              <div className="h-2.5 w-2.5 rounded-full bg-green-600 animate-pulse"></div>
+              <p className="text-sm font-medium text-green-800">Status: Connected</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+      
+      <Separator />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Notification Preferences</CardTitle>
+          <CardDescription>
+            Configure when to send automated reminders for expiring documents.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="flex items-center justify-between space-x-2 rounded-lg border p-4">
+            <div className="space-y-0.5">
+              <Label htmlFor="enable-notifications" className="text-base">Enable Notifications</Label>
+              <p className="text-sm text-muted-foreground">
+                Turn on or off all automated WhatsApp notifications.
+              </p>
+            </div>
+            <Switch id="enable-notifications" defaultChecked />
+          </div>
+
+          <div className="space-y-4">
+            <h4 className="font-medium">Reminder Intervals</h4>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="first-reminder">First Reminder</Label>
+                <div className="flex items-center gap-2">
+                  <Input id="first-reminder" type="number" defaultValue="90" />
+                  <span className="text-sm text-muted-foreground">days before</span>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="second-reminder">Second Reminder</Label>
+                <div className="flex items-center gap-2">
+                  <Input id="second-reminder" type="number" defaultValue="30" />
+                   <span className="text-sm text-muted-foreground">days before</span>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="final-reminder">Final Reminder</Label>
+                 <div className="flex items-center gap-2">
+                  <Input id="final-reminder" type="number" defaultValue="3" />
+                   <span className="text-sm text-muted-foreground">days before</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div className="flex justify-end">
+            <Button>Save Preferences</Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
