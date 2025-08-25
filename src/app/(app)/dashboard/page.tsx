@@ -8,6 +8,8 @@ import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
 import { FileText, Users, AlertTriangle, CheckCircle } from "lucide-react";
 import { mockCompanies } from "@/lib/data";
 import { format } from "date-fns";
+import React from "react";
+import type { Company, License, Worker } from "@/lib/types";
 
 const chartConfig = {
   expiring: {
@@ -17,26 +19,23 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 export default function DashboardPage() {
-  const allLicenses = mockCompanies.flatMap(c => c.licenses.map(l => ({...l, companyName: c.name})));
-  const expiringSoon = allLicenses.filter(l => l.status === 'Expiring Soon');
-  const totalCompanies = mockCompanies.length;
-  const totalWorkers = mockCompanies.reduce((acc, company) => acc + company.workers.length, 0);
-  const activeSubscriptions = mockCompanies.filter(c => c.subscriptionStatus === 'Active').length;
+  const [companies, setCompanies] = React.useState<Company[]>(mockCompanies);
 
-  const chartData = [
-    { month: "Jan", expiring: allLicenses.filter(l => l.expirationDate.getMonth() === 0).length },
-    { month: "Feb", expiring: allLicenses.filter(l => l.expirationDate.getMonth() === 1).length },
-    { month: "Mar", expiring: allLicenses.filter(l => l.expirationDate.getMonth() === 2).length },
-    { month: "Apr", expiring: allLicenses.filter(l => l.expirationDate.getMonth() === 3).length },
-    { month: "May", expiring: allLicenses.filter(l => l.expirationDate.getMonth() === 4).length },
-    { month: "Jun", expiring: allLicenses.filter(l => l.expirationDate.getMonth() === 5).length },
-    { month: "Jul", expiring: allLicenses.filter(l => l.expirationDate.getMonth() === 6).length },
-    { month: "Aug", expiring: allLicenses.filter(l => l.expirationDate.getMonth() === 7).length },
-    { month: "Sep", expiring: allLicenses.filter(l => l.expirationDate.getMonth() === 8).length },
-    { month: "Oct", expiring: allLicenses.filter(l => l.expirationDate.getMonth() === 9).length },
-    { month: "Nov", expiring: allLicenses.filter(l => l.expirationDate.getMonth() === 10).length },
-    { month: "Dec", expiring: allLicenses.filter(l => l.expirationDate.getMonth() === 11).length },
-  ];
+  const allLicenses = companies.flatMap(c => c.licenses.map(l => ({...l, companyName: c.name})));
+  const expiringSoon = allLicenses.filter(l => l.status === 'Expiring Soon');
+  const totalCompanies = companies.length;
+  const totalWorkers = companies.reduce((acc, company) => acc + company.workers.length, 0);
+  const activeSubscriptions = companies.filter(c => c.subscriptionStatus === 'Active').length;
+
+  const chartData = React.useMemo(() => {
+    const months = Array.from({ length: 12 }, (_, i) => i);
+    return months.map(month => {
+      const monthName = new Date(0, month).toLocaleString('default', { month: 'short' });
+      const expiringCount = allLicenses.filter(l => l.expirationDate.getMonth() === month).length;
+      return { month: monthName, expiring: expiringCount };
+    });
+  }, [allLicenses]);
+
 
   return (
     <div className="flex flex-col gap-6">
@@ -98,7 +97,6 @@ export default function DashboardPage() {
                   tickLine={false}
                   tickMargin={10}
                   axisLine={false}
-                  tickFormatter={(value) => value.slice(0, 3)}
                 />
                 <ChartTooltip
                   cursor={false}
