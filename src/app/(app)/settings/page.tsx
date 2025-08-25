@@ -61,9 +61,9 @@ export default function SettingsPage() {
                     <p className="text-sm text-muted-foreground">
                     1. Open WhatsApp on your phone.
                     <br />
-                    2. Go to Settings &gt; Linked Devices.
+                    2. Go to Settings > Linked Devices.
                     <br />
-                    3. Tap on &apos;Link a Device&apos; and scan the QR code.
+                    3. Tap on 'Link a Device' and scan the QR code.
                     </p>
                     <Button onClick={handleConnectionToggle}>Simulate Connection</Button>
                 </div>
