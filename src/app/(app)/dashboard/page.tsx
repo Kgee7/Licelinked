@@ -6,10 +6,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from "@/components/ui/chart";
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
 import { FileText, Users, AlertTriangle, CheckCircle } from "lucide-react";
-import { mockCompanies } from "@/lib/data";
+import { companiesAtom } from "@/lib/data";
 import { format } from "date-fns";
 import React from "react";
 import type { Company, License, Worker } from "@/lib/types";
+import { useAtomValue } from "jotai";
 
 const chartConfig = {
   expiring: {
@@ -19,7 +20,7 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 export default function DashboardPage() {
-  const [companies, setCompanies] = React.useState<Company[]>(mockCompanies);
+  const companies = useAtomValue(companiesAtom);
 
   const allLicenses = companies.flatMap(c => c.licenses.map(l => ({...l, companyName: c.name})));
   const expiringSoon = allLicenses.filter(l => l.status === 'Expiring Soon');

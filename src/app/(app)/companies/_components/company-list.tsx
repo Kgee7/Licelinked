@@ -5,13 +5,12 @@ import Link from 'next/link';
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { mockCompanies } from "@/lib/data";
+import { companiesAtom } from "@/lib/data";
 import { ArrowUpRight } from 'lucide-react';
+import { useAtomValue } from 'jotai';
 
 export function CompanyList() {
-    // In a real app, you would fetch this data.
-    // For now, we use the mock data and update state on client-side interactions.
-    const [companies, setCompanies] = React.useState(mockCompanies);
+    const companies = useAtomValue(companiesAtom);
     
     return (
         <Table>

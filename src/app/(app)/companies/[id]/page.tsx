@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { mockCompanies } from "@/lib/data";
+import { companiesAtom } from "@/lib/data";
 import { PlusCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import {
@@ -20,11 +20,13 @@ import {
 } from '@/components/ui/dialog';
 import { LicenseForm } from '../_components/license-form';
 import { WorkerForm } from '../_components/worker-form';
+import { useAtomValue } from 'jotai';
 
 export default function CompanyDetailPage() {
   const params = useParams();
+  const companies = useAtomValue(companiesAtom);
   const companyId = Array.isArray(params.id) ? params.id[0] : params.id;
-  const company = mockCompanies.find((c) => c.id === companyId);
+  const company = companies.find((c) => c.id === companyId);
   const [activeTab, setActiveTab] = React.useState('licenses');
   const [isLicenseModalOpen, setLicenseModalOpen] = React.useState(false);
   const [isWorkerModalOpen, setWorkerModalOpen] = React.useState(false);
@@ -59,7 +61,7 @@ export default function CompanyDetailPage() {
               <DialogTitle>Add New License</DialogTitle>
               <DialogDescription>Fill in the details for the new license.</DialogDescription>
             </DialogHeader>
-            <LicenseForm onSave={() => setLicenseModalOpen(false)} />
+            <LicenseForm companyId={company.id} onSave={() => setLicenseModalOpen(false)} />
           </DialogContent>
         </Dialog>
       );
@@ -77,7 +79,7 @@ export default function CompanyDetailPage() {
             <DialogTitle>Add New Worker</DialogTitle>
             <DialogDescription>Fill in the details for the new worker.</DialogDescription>
           </DialogHeader>
-          <WorkerForm onSave={() => setWorkerModalOpen(false)} />
+          <WorkerForm companyId={company.id} onSave={() => setWorkerModalOpen(false)} />
         </DialogContent>
       </Dialog>
     );

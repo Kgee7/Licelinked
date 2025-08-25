@@ -11,8 +11,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import type { License } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { format, differenceInDays } from 'date-fns';
 import { CalendarIcon } from 'lucide-react';
+import { useSetAtom } from 'jotai';
+import { companiesAtom } from '@/lib/data';
 
 const licenseTypes = [
   'Commercial', 'Fire Department', 'Advertising', 'Health', 'Food', 'Camel Breeding', 
@@ -29,11 +31,14 @@ type LicenseFormValues = z.infer<typeof licenseFormSchema>;
 
 interface LicenseFormProps {
   license?: License;
+  companyId: string;
   onSave: () => void;
 }
 
-export function LicenseForm({ license, onSave }: LicenseFormProps) {
+export function LicenseForm({ license, companyId, onSave }: LicenseFormProps) {
   const { toast } = useToast();
+  const setCompanies = useSetAtom(companiesAtom);
+
   const form = useForm<LicenseFormValues>({
     resolver: zodResolver(licenseFormSchema),
     defaultValues: license ? {
@@ -43,12 +48,40 @@ export function LicenseForm({ license, onSave }: LicenseFormProps) {
     } : {
         type: 'Commercial',
         startDate: new Date(),
-        expirationDate: new Date(),
+        expirationDate: new Date(new Date().setFullYear(new Date().getFullYear() + 1)),
     },
   });
 
+  function getStatus(expirationDate: Date): 'Active' | 'Expiring Soon' | 'Expired' {
+    const today = new Date();
+    const daysUntilExpiration = differenceInDays(expirationDate, today);
+    if (daysUntilExpiration < 0) return 'Expired';
+    if (daysUntilExpiration <= 90) return 'Expiring Soon';
+    return 'Active';
+  }
+
   function onSubmit(data: LicenseFormValues) {
-    console.log(data);
+    setCompanies(prev => prev.map(c => {
+      if (c.id === companyId) {
+        if (license) {
+          // Update license
+          const updatedLicenses = c.licenses.map(l => 
+            l.id === license.id ? { ...l, ...data, status: getStatus(data.expirationDate) } : l
+          );
+          return { ...c, licenses: updatedLicenses };
+        } else {
+          // Add new license
+          const newLicense: License = {
+            id: (Date.now() + Math.random()).toString(),
+            ...data,
+            status: getStatus(data.expirationDate),
+          };
+          return { ...c, licenses: [...c.licenses, newLicense] };
+        }
+      }
+      return c;
+    }));
+
     toast({
       title: license ? 'License Updated' : 'License Added',
       description: `The ${data.type} license has been saved.`,

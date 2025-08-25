@@ -13,6 +13,8 @@ import type { Worker } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { CalendarIcon } from 'lucide-react';
+import { useSetAtom } from 'jotai';
+import { companiesAtom } from '@/lib/data';
 
 const workerFormSchema = z.object({
   name: z.string().min(1, 'Worker name is required'),
@@ -27,11 +29,14 @@ type WorkerFormValues = z.infer<typeof workerFormSchema>;
 
 interface WorkerFormProps {
   worker?: Worker;
+  companyId: string;
   onSave: () => void;
 }
 
-export function WorkerForm({ worker, onSave }: WorkerFormProps) {
+export function WorkerForm({ worker, companyId, onSave }: WorkerFormProps) {
   const { toast } = useToast();
+  const setCompanies = useSetAtom(companiesAtom);
+
   const form = useForm<WorkerFormValues>({
     resolver: zodResolver(workerFormSchema),
     defaultValues: worker ? {
@@ -43,13 +48,33 @@ export function WorkerForm({ worker, onSave }: WorkerFormProps) {
         civilId: '',
         passportNumber: '',
         driversLicenseNumber: '',
-        passportExpiration: new Date(),
-        residencyExpiration: new Date(),
+        passportExpiration: new Date(new Date().setFullYear(new Date().getFullYear() + 5)),
+        residencyExpiration: new Date(new Date().setFullYear(new Date().getFullYear() + 2)),
     },
   });
 
   function onSubmit(data: WorkerFormValues) {
-    console.log(data);
+    setCompanies(prev => prev.map(c => {
+      if (c.id === companyId) {
+        if (worker) {
+          // Update worker
+          const updatedWorkers = c.workers.map(w => 
+            w.id === worker.id ? { ...w, ...data } : w
+          );
+          return { ...c, workers: updatedWorkers };
+        } else {
+          // Add new worker
+          const newWorker: Worker = {
+            id: (Date.now() + Math.random()).toString(),
+            ...data,
+            driversLicenseNumber: data.driversLicenseNumber || '',
+          };
+          return { ...c, workers: [...c.workers, newWorker] };
+        }
+      }
+      return c;
+    }));
+
     toast({
       title: worker ? 'Worker Updated' : 'Worker Added',
       description: `Details for ${data.name} have been saved.`,

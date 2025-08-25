@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import type { Company } from '@/lib/types';
+import { useSetAtom } from 'jotai';
+import { companiesAtom } from '@/lib/data';
 
 const companyFormSchema = z.object({
   name: z.string().min(1, 'Company name is required'),
@@ -24,6 +26,8 @@ interface CompanyFormProps {
 
 export function CompanyForm({ company, onSave }: CompanyFormProps) {
   const { toast } = useToast();
+  const setCompanies = useSetAtom(companiesAtom);
+
   const form = useForm<CompanyFormValues>({
     resolver: zodResolver(companyFormSchema),
     defaultValues: {
@@ -33,8 +37,23 @@ export function CompanyForm({ company, onSave }: CompanyFormProps) {
   });
 
   function onSubmit(data: CompanyFormValues) {
-    // In a real app, you'd save this data to your backend.
-    console.log(data);
+    if (company) {
+      // Update existing company
+      setCompanies(prev =>
+        prev.map(c =>
+          c.id === company.id ? { ...c, ...data } : c
+        )
+      );
+    } else {
+      // Add new company
+      const newCompany: Company = {
+        id: (Date.now() + Math.random()).toString(),
+        ...data,
+        licenses: [],
+        workers: [],
+      };
+      setCompanies(prev => [...prev, newCompany]);
+    }
     toast({
       title: company ? 'Company Updated' : 'Company Added',
       description: `The company "${data.name}" has been saved.`,
