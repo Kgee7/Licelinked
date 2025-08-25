@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,8 +21,10 @@ import {
 import { LicenseForm } from '../_components/license-form';
 import { WorkerForm } from '../_components/worker-form';
 
-export default function CompanyDetailPage({ params }: { params: { id: string } }) {
-  const company = mockCompanies.find((c) => c.id === params.id);
+export default function CompanyDetailPage() {
+  const params = useParams();
+  const companyId = Array.isArray(params.id) ? params.id[0] : params.id;
+  const company = mockCompanies.find((c) => c.id === companyId);
   const [activeTab, setActiveTab] = React.useState('licenses');
   const [isLicenseModalOpen, setLicenseModalOpen] = React.useState(false);
   const [isWorkerModalOpen, setWorkerModalOpen] = React.useState(false);
@@ -49,7 +51,7 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
           <DialogTrigger asChild>
             <Button size="sm" className="h-7 gap-1">
               <PlusCircle className="h-3.5 w-3.5" />
-              <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Add License</span>
+              <span className="sr-only sm:not-sr-only sm:whitespace-rap">Add License</span>
             </Button>
           </DialogTrigger>
           <DialogContent>
