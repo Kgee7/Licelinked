@@ -16,7 +16,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { Bell, FileText, Home, MessageSquare, PanelLeft, Search, Settings, Users } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Logo } from '@/components/icons';
@@ -70,6 +70,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                   </Button>
               </SheetTrigger>
               <SheetContent side="left" className="sm:max-w-xs bg-sidebar text-sidebar-foreground border-sidebar-border">
+                  <SheetHeader className="sr-only">
+                      <SheetTitle>Mobile Navigation</SheetTitle>
+                  </SheetHeader>
                   <nav className="grid gap-6 text-lg font-medium">
                       <Link
                           href="#"
