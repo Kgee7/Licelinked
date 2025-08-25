@@ -48,10 +48,10 @@ export default function SettingsPage() {
              <div className="flex flex-col md:flex-row items-center gap-6">
                 <div className="flex-shrink-0">
                     <Image
-                    src="https://placehold.co/200x200.png"
+                    src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=Connect%20to%20LicenseLink%20WhatsApp"
                     width={200}
                     height={200}
-                    alt="WhatsApp QR Code Placeholder"
+                    alt="WhatsApp QR Code"
                     className="rounded-lg border p-1"
                     data-ai-hint="qr code"
                     />
