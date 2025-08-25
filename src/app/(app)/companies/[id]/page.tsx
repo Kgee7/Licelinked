@@ -1,3 +1,6 @@
+'use client';
+
+import React from 'react';
 import { notFound } from 'next/navigation';
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,9 +10,22 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { mockCompanies } from "@/lib/data";
 import { PlusCircle } from 'lucide-react';
 import { format } from 'date-fns';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { LicenseForm } from '../_components/license-form';
+import { WorkerForm } from '../_components/worker-form';
 
 export default function CompanyDetailPage({ params }: { params: { id: string } }) {
   const company = mockCompanies.find((c) => c.id === params.id);
+  const [activeTab, setActiveTab] = React.useState('licenses');
+  const [isLicenseModalOpen, setLicenseModalOpen] = React.useState(false);
+  const [isWorkerModalOpen, setWorkerModalOpen] = React.useState(false);
 
   if (!company) {
     notFound();
@@ -26,13 +42,53 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
     }
   };
 
+  const AddButtonDialog = () => {
+    if (activeTab === 'licenses') {
+      return (
+        <Dialog open={isLicenseModalOpen} onOpenChange={setLicenseModalOpen}>
+          <DialogTrigger asChild>
+            <Button size="sm" className="h-7 gap-1">
+              <PlusCircle className="h-3.5 w-3.5" />
+              <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Add License</span>
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Add New License</DialogTitle>
+              <DialogDescription>Fill in the details for the new license.</DialogDescription>
+            </DialogHeader>
+            <LicenseForm onSave={() => setLicenseModalOpen(false)} />
+          </DialogContent>
+        </Dialog>
+      );
+    }
+    return (
+      <Dialog open={isWorkerModalOpen} onOpenChange={setWorkerModalOpen}>
+        <DialogTrigger asChild>
+          <Button size="sm" className="h-7 gap-1">
+            <PlusCircle className="h-3.5 w-3.5" />
+            <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Add Worker</span>
+          </Button>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add New Worker</DialogTitle>
+            <DialogDescription>Fill in the details for the new worker.</DialogDescription>
+          </DialogHeader>
+          <WorkerForm onSave={() => setWorkerModalOpen(false)} />
+        </DialogContent>
+      </Dialog>
+    );
+  };
+
+
   return (
     <div className="flex flex-col gap-4">
       <Card>
         <CardHeader>
           <CardTitle>{company.name}</CardTitle>
           <CardDescription>
-            Subscription Status: 
+            Subscription Status:
             <Badge variant={company.subscriptionStatus === 'Active' ? 'default' : 'destructive'} className={`ml-2 ${company.subscriptionStatus === 'Active' ? 'bg-green-600' : ''}`}>
               {company.subscriptionStatus}
             </Badge>
@@ -40,17 +96,14 @@ export default function CompanyDetailPage({ params }: { params: { id: string } }
         </CardHeader>
       </Card>
 
-      <Tabs defaultValue="licenses">
+      <Tabs defaultValue="licenses" onValueChange={setActiveTab}>
         <div className="flex items-center">
           <TabsList>
             <TabsTrigger value="licenses">Licenses</TabsTrigger>
             <TabsTrigger value="workers">Workers</TabsTrigger>
           </TabsList>
           <div className="ml-auto flex items-center gap-2">
-            <Button size="sm" className="h-7 gap-1">
-              <PlusCircle className="h-3.5 w-3.5" />
-              <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Add New</span>
-            </Button>
+            <AddButtonDialog />
           </div>
         </div>
         <TabsContent value="licenses">

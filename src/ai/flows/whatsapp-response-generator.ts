@@ -10,21 +10,28 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import { mockCompanies } from '@/lib/data';
+import type { Company, License, Worker } from '@/lib/types';
 
 // Define schemas for company and worker data (replace with actual schemas)
 const LicenseSchema = z.object({
   type: z.string().describe('Type of license (e.g., Commercial, Fire Department)'),
   startDate: z.string().describe('Start date of the license'),
   expirationDate: z.string().describe('Expiration date of the license'),
+  status: z.string().describe('Current status of the license (Active, Expiring Soon, Expired)'),
 });
 
 const WorkerSchema = z.object({
   name: z.string().describe('Worker name'),
   civilId: z.string().describe('Civil ID number'),
+  passportNumber: z.string().describe('Passport number'),
+  passportExpiration: z.string().describe('Passport expiration date'),
+  residencyExpiration: z.string().describe('Residency expiration date'),
 });
 
 const CompanyDataSchema = z.object({
   companyName: z.string().describe('Name of the company'),
+  subscriptionStatus: z.string().describe('Subscription status of the company'),
   licenses: z.array(LicenseSchema).describe('List of licenses for the company'),
   workers: z.array(WorkerSchema).describe('List of workers employed by the company'),
 });
@@ -40,7 +47,25 @@ const AutomatedAIResponseWithDataOutputSchema = z.object({
 });
 export type AutomatedAIResponseWithDataOutput = z.infer<typeof AutomatedAIResponseWithDataOutputSchema>;
 
-// Define a tool to fetch company data (replace with actual implementation)
+// Helper to format company data to match the Zod schema
+const formatCompanyDataForAI = (company: Company) => {
+  return {
+    companyName: company.name,
+    subscriptionStatus: company.subscriptionStatus,
+    licenses: company.licenses.map(l => ({
+      ...l,
+      startDate: l.startDate.toISOString().split('T')[0],
+      expirationDate: l.expirationDate.toISOString().split('T')[0],
+    })),
+    workers: company.workers.map(w => ({
+        ...w,
+        passportExpiration: w.passportExpiration.toISOString().split('T')[0],
+        residencyExpiration: w.residencyExpiration.toISOString().split('T')[0],
+    })),
+  };
+};
+
+// Define a tool to fetch company data
 const getCompanyData = ai.defineTool(
   {
     name: 'getCompanyData',
@@ -48,28 +73,17 @@ const getCompanyData = ai.defineTool(
     inputSchema: z.object({
       companyName: z.string().describe('The name of the company to fetch data for.'),
     }),
-    outputSchema: CompanyDataSchema,
+    outputSchema: z.union([CompanyDataSchema, z.object({ error: z.string() })]),
   },
   async (input) => {
-    // TODO: Implement the actual data fetching logic here
-    // This is a placeholder implementation that returns dummy data.
     console.log(`Fetching company data for ${input.companyName}`);
-    return {
-      companyName: input.companyName,
-      licenses: [
-        {
-          type: 'Commercial License',
-          startDate: '2023-01-01',
-          expirationDate: '2024-01-01',
-        },
-      ],
-      workers: [
-        {
-          name: 'John Doe',
-          civilId: '1234567890',
-        },
-      ],
-    };
+    const company = mockCompanies.find(c => c.name.toLowerCase() === input.companyName.toLowerCase());
+    
+    if (company) {
+      return formatCompanyDataForAI(company);
+    }
+    
+    return { error: `Company with name "${input.companyName}" not found.` };
   }
 );
 
@@ -81,9 +95,10 @@ const prompt = ai.definePrompt({
   system: `You are a helpful AI chatbot assistant responding to user queries on WhatsApp.
   You have access to company data and can use it to answer questions about licenses and employees.
   If the user asks about a company's licenses or employees, use the getCompanyData tool to retrieve the information.
-  Present the information in a concise and user-friendly format.
-  If you don't have the information, respond politely and say you are unable to assist.`, 
-  prompt: `{{query}}`,
+  Present the information in a concise and user-friendly format, like a summary.
+  If the tool returns an error that the company is not found, inform the user politely.
+  If you don't have the information for other reasons, respond politely and say you are unable to assist.`, 
+  prompt: `The user is asking about the company: "{{companyName}}". Here is their query: "{{query}}"`,
   config: {
     safetySettings: [
       {
