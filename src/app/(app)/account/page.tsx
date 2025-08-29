@@ -10,7 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 
 export default function AccountPage() {
     const { toast } = useToast();
-    const [avatarSrc, setAvatarSrc] = useState('https://placehold.co/80x80.png');
+    const [avatarSrc, setAvatarSrc] = useState('https://picsum.photos/80/80');
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const handleSaveChanges = () => {
