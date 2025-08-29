@@ -1,57 +1,54 @@
 
 "use client";
-import { useState, useEffect } from "react";
-import axios from "axios";
+import { useState } from "react";
+import Image from "next/image";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Terminal } from "lucide-react";
 
-export default function WhatsAppQR() {
-  const [qr, setQr] = useState<string | null>(null);
+export default function WhatsAppQR({ onConnect }: { onConnect: () => void }) {
   const [status, setStatus] = useState<string>("pending");
 
-  useEffect(() => {
-    // Fetch QR on mount
-    const fetchQR = async () => {
-      try {
-        const res = await axios.get("/qr");
-        setQr(`data:image/png;base64,${res.data.qr_code}`);
-      } catch (err) {
-        console.error("Failed to fetch QR:", err);
-      }
-    };
-    fetchQR();
-  }, []);
+  const handleConnect = () => {
+    setStatus("connected");
+    onConnect();
+  };
 
-  useEffect(() => {
-    // Poll connection status every 5s
-    const interval = setInterval(async () => {
-      try {
-        const res = await axios.get("/qr-status");
-        setStatus(res.data.status);
-      } catch (err) {
-        console.error("Status check failed:", err);
-      }
-    }, 5000);
-
-    return () => clearInterval(interval);
-  }, []);
+  if (status === "connected") {
+    return (
+        <Alert>
+            <Terminal className="h-4 w-4" />
+            <AlertTitle>WhatsApp Connected</AlertTitle>
+            <AlertDescription className="flex items-center justify-between">
+                <span>Your account is successfully linked.</span>
+            </AlertDescription>
+        </Alert>
+    );
+  }
 
   return (
-    <div className="p-4">
-      <h1 className="text-xl font-bold">WhatsApp QR Login</h1>
-
-      {qr && status !== "connected" && (
-        <div>
-          <p className="mt-2 text-gray-600">Scan this QR in WhatsApp:</p>
-          <img src={qr} alt="WhatsApp QR" className="mt-4 border rounded-xl" />
+    <div className="flex flex-col items-center gap-6 text-center">
+        <div className="flex-shrink-0">
+            <Image
+            src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=Connect%20to%20LicenseLink%20WhatsApp"
+            width={200}
+            height={200}
+            alt="WhatsApp QR Code"
+            className="rounded-lg border p-1"
+            data-ai-hint="qr code"
+            />
         </div>
-      )}
-
-      {status === "connected" ? (
-        <p className="mt-4 text-green-600 font-semibold">
-          ✅ WhatsApp Connected!
-        </p>
-      ) : (
-        <p className="mt-4 text-yellow-600">Waiting for scan...</p>
-      )}
+        <div className="space-y-4">
+            <h3 className="font-semibold text-lg">Scan to connect to WhatsApp</h3>
+            <p className="text-sm text-muted-foreground">
+            1. Open WhatsApp on your phone.
+            <br />
+            2. Go to Settings {'>'} Linked Devices.
+            <br />
+            3. Tap on 'Link a Device' and scan the QR code.
+            </p>
+            <Button onClick={handleConnect}>Simulate Connection</Button>
+        </div>
     </div>
   );
 }
