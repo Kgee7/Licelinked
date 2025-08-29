@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useRef, type ChangeEvent } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,6 +10,8 @@ import { useToast } from '@/hooks/use-toast';
 
 export default function AccountPage() {
     const { toast } = useToast();
+    const [avatarSrc, setAvatarSrc] = useState('https://placehold.co/80x80.png');
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const handleSaveChanges = () => {
         toast({
@@ -16,6 +19,26 @@ export default function AccountPage() {
             description: 'Your profile information has been successfully updated.',
         });
     }
+
+    const handlePhotoChange = (event: ChangeEvent<HTMLInputElement>) => {
+        if (event.target.files && event.target.files[0]) {
+            const file = event.target.files[0];
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setAvatarSrc(reader.result as string);
+                 toast({
+                    title: 'Photo Updated',
+                    description: 'Your profile picture has been changed.',
+                });
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
+    const triggerFileSelect = () => {
+        fileInputRef.current?.click();
+    }
+
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -30,10 +53,17 @@ export default function AccountPage() {
         <CardContent className="space-y-8">
             <div className="flex items-center gap-4">
                 <Avatar className="h-20 w-20">
-                    <AvatarImage src="https://placehold.co/80x80.png" alt="Admin" data-ai-hint="person avatar"/>
+                    <AvatarImage src={avatarSrc} alt="Admin" data-ai-hint="person avatar"/>
                     <AvatarFallback>AD</AvatarFallback>
                 </Avatar>
-                <Button variant="outline">Change Photo</Button>
+                <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handlePhotoChange}
+                    className="hidden"
+                    accept="image/*"
+                />
+                <Button variant="outline" onClick={triggerFileSelect}>Change Photo</Button>
             </div>
 
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
