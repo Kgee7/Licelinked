@@ -1,16 +1,19 @@
 'use client';
 
-import { useState, useRef, type ChangeEvent } from 'react';
+import { useRef, type ChangeEvent } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
+import { useAtom } from 'jotai';
+import { avatarAtom } from '@/lib/state';
+
 
 export default function AccountPage() {
     const { toast } = useToast();
-    const [avatarSrc, setAvatarSrc] = useState('https://picsum.photos/80/80');
+    const [avatarSrc, setAvatarSrc] = useAtom(avatarAtom);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const handleSaveChanges = () => {

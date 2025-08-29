@@ -21,6 +21,9 @@ import { Input } from '@/components/ui/input';
 import { Logo } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { useAtomValue } from 'jotai';
+import { avatarAtom } from '@/lib/state';
+
 
 const navItems = [
   { href: '/dashboard', icon: Home, label: 'Dashboard' },
@@ -32,6 +35,7 @@ const navItems = [
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const avatarSrc = useAtomValue(avatarAtom);
 
   return (
     <SidebarProvider>
@@ -114,7 +118,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="icon" className="overflow-hidden rounded-full">
                 <Avatar>
-                  <AvatarImage src="https://placehold.co/32x32.png" alt="@shadcn" data-ai-hint="person avatar"/>
+                  <AvatarImage src={avatarSrc} alt="User Avatar" data-ai-hint="person avatar"/>
                   <AvatarFallback>AD</AvatarFallback>
                 </Avatar>
               </Button>
