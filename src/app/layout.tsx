@@ -5,7 +5,7 @@ import { Providers } from './providers';
 import { AuthProvider } from '@/firebase/auth';
 
 export const metadata: Metadata = {
-  title: 'LicenseLink',
+  title: 'LiceSinkIn',
   description: 'Manage company licenses, workers, and WhatsApp notifications seamlessly.',
 };
 

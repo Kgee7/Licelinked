@@ -60,7 +60,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <SidebarHeader>
             <div className="flex items-center gap-2">
                 <Logo className="size-7 text-primary" />
-                <span className="text-lg font-semibold text-foreground">LicenseLink</span>
+                <span className="text-lg font-semibold text-foreground">LiceSinkIn</span>
             </div>
         </SidebarHeader>
         <SidebarContent>
@@ -101,7 +101,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                           className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:text-base"
                       >
                           <Logo className="h-5 w-5 transition-all group-hover:scale-110" />
-                          <span className="sr-only">LicenseLink</span>
+                          <span className="sr-only">LiceSinkIn</span>
                       </Link>
                       {navItems.map((item) => (
                           <Link
@@ -146,7 +146,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild><Link href="/account">My Account</Link></DropdownMenuItem>
                 <DropdownMenuItem asChild><Link href="/settings">Settings</Link></DropdownMenuItem>
-                <DropdownMenuItem asChild><a href="mailto:support@licenselink.com">Support</a></DropdownMenuItem>
+                <DropdownMenuItem asChild><a href="mailto:support@licesinkin.com">Support</a></DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <AlertDialog>
                   <AlertDialogTrigger asChild>

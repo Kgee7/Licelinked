@@ -76,7 +76,7 @@ export default function AccountPage() {
                 </div>
                  <div className="space-y-2">
                     <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" defaultValue="admin@licenselink.com" />
+                    <Input id="email" type="email" defaultValue="admin@licesinkin.com" />
                 </div>
             </div>
 
