@@ -1,7 +1,7 @@
 "use client"
 import React from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import {
   SidebarProvider,
   Sidebar,
@@ -16,16 +16,11 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
-import { Bell, FileText, Home, MessageSquare, PanelLeft, Search, Settings, Users } from 'lucide-react';
+import { Bell, FileText, Home, MessageSquare, PanelLeft, Search, Settings } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Logo } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { useAtomValue } from 'jotai';
-import { avatarAtom } from '@/lib/state';
-import { useAuth } from '@/firebase/auth';
-import { signOut } from 'firebase/auth';
-import { auth } from '@/firebase/config';
 
 
 const navItems = [
@@ -37,21 +32,12 @@ const navItems = [
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const avatarSrc = useAtomValue(avatarAtom);
-  const { user, loading } = useAuth();
 
-  const handleLogout = async () => {
-    try {
-      await signOut(auth);
-      router.push('/login');
-    } catch (error) {
-      console.error('Error signing out:', error);
-    }
-  }
-
-  if (loading) {
-    return <div>Loading...</div>
+  const handleLogout = () => {
+    // Placeholder for logout logic
+    console.log('User logged out');
+    // In a real app, you'd redirect to the login page.
+    // router.push('/login');
   }
 
   return (
@@ -96,13 +82,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                       <SheetTitle>Mobile Navigation</SheetTitle>
                   </SheetHeader>
                   <nav className="grid gap-6 text-lg font-medium">
-                      <Link
+                      <a
                           href="#"
                           className="group flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-lg font-semibold text-primary-foreground md:text-base"
                       >
                           <Logo className="h-5 w-5 transition-all group-hover:scale-110" />
                           <span className="sr-only">LiceSinkIn</span>
-                      </Link>
+                      </a>
                       {navItems.map((item) => (
                           <Link
                               key={item.href}
@@ -131,22 +117,21 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <Bell className="h-5 w-5" />
             <span className="sr-only">Notifications</span>
           </Button>
-          {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon" className="overflow-hidden rounded-full">
                   <Avatar>
-                    <AvatarImage src={user.photoURL ?? avatarSrc} alt="User Avatar" data-ai-hint="person avatar"/>
-                    <AvatarFallback>{user.displayName?.charAt(0) ?? 'AD'}</AvatarFallback>
+                    <AvatarImage src="https://picsum.photos/32/32" alt="User Avatar" data-ai-hint="person avatar"/>
+                    <AvatarFallback>AD</AvatarFallback>
                   </Avatar>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>My Account</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem asChild><Link href="/account">My Account</Link></DropdownMenuItem>
-                <DropdownMenuItem asChild><Link href="/settings">Settings</Link></DropdownMenuItem>
-                <DropdownMenuItem asChild><a href="mailto:support@licesinkin.com">Support</a></DropdownMenuItem>
+                <DropdownMenuItem>My Account</DropdownMenuItem>
+                <DropdownMenuItem>Settings</DropdownMenuItem>
+                <DropdownMenuItem>Support</DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
@@ -171,11 +156,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 </AlertDialog>
               </DropdownMenuContent>
             </DropdownMenu>
-          ) : (
-             <Button asChild>
-                <Link href="/login">Login</Link>
-             </Button>
-          )}
         </header>
         <main className="flex-1 p-4 sm:px-6 sm:py-0">
             {children}

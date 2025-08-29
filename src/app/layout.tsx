@@ -2,7 +2,6 @@ import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { Providers } from './providers';
-import { AuthProvider } from '@/firebase/auth';
 
 export const metadata: Metadata = {
   title: 'LiceSinkIn',
@@ -23,10 +22,8 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased">
         <Providers>
-          <AuthProvider>
             {children}
             <Toaster />
-          </AuthProvider>
         </Providers>
       </body>
     </html>
