@@ -5,12 +5,15 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from "@/components/ui/chart";
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
-import { FileText, Users, AlertTriangle, CheckCircle } from "lucide-react";
+import { FileText, Users, AlertTriangle, CheckCircle, Send } from "lucide-react";
 import { companiesAtom } from "@/lib/data";
 import { format } from "date-fns";
 import React from "react";
-import type { Company, License, Worker } from "@/lib/types";
 import { useAtomValue } from "jotai";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { notificationSettingsAtom } from "@/lib/settings";
+import { sendExpirationReminders } from "@/ai/flows/send-expiration-reminders";
 
 const chartConfig = {
   expiring: {
@@ -21,6 +24,9 @@ const chartConfig = {
 
 export default function DashboardPage() {
   const companies = useAtomValue(companiesAtom);
+  const notificationSettings = useAtomValue(notificationSettingsAtom);
+  const { toast } = useToast();
+  const [isSending, setIsSending] = React.useState(false);
 
   const allLicenses = companies.flatMap(c => c.licenses.map(l => ({...l, companyName: c.name})));
   const expiringSoon = allLicenses.filter(l => l.status === 'Expiring Soon');
@@ -36,6 +42,29 @@ export default function DashboardPage() {
       return { month: monthName, expiring: expiringCount };
     });
   }, [allLicenses]);
+  
+  const handleSendReminders = async () => {
+    setIsSending(true);
+    try {
+      const result = await sendExpirationReminders({
+        companies,
+        notificationSettings,
+      });
+      toast({
+        title: 'Reminders Sent',
+        description: `Successfully sent ${result.sentRemindersCount} reminder(s).`,
+      });
+    } catch (error) {
+      console.error('Failed to send reminders:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Failed to Send Reminders',
+        description: 'An error occurred while sending notifications.',
+      });
+    } finally {
+      setIsSending(false);
+    }
+  };
 
 
   return (
@@ -109,9 +138,15 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
         <Card className="lg:col-span-3">
-          <CardHeader>
-            <CardTitle>Expiring Soon</CardTitle>
-            <CardDescription>Licenses and documents requiring immediate attention.</CardDescription>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle>Expiring Soon</CardTitle>
+              <CardDescription>Licenses and documents requiring immediate attention.</CardDescription>
+            </div>
+            <Button size="sm" onClick={handleSendReminders} disabled={isSending}>
+              <Send className="mr-2 h-4 w-4" />
+              {isSending ? 'Sending...' : 'Send Reminders'}
+            </Button>
           </CardHeader>
           <CardContent>
             <Table>

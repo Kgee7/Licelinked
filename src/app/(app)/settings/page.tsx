@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,9 +12,12 @@ import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Terminal } from 'lucide-react';
+import { useAtom } from 'jotai';
+import { notificationSettingsAtom } from '@/lib/settings';
 
 export default function SettingsPage() {
-  const [isConnected, setIsConnected] = useState(false);
+  const [isConnected, setIsConnected] = React.useState(false);
+  const [settings, setSettings] = useAtom(notificationSettingsAtom);
   const { toast } = useToast();
 
   const handleConnectionToggle = () => {
@@ -102,7 +105,11 @@ export default function SettingsPage() {
                 Turn on or off all automated WhatsApp notifications.
               </p>
             </div>
-            <Switch id="enable-notifications" defaultChecked />
+            <Switch 
+              id="enable-notifications" 
+              checked={settings.enabled}
+              onCheckedChange={(checked) => setSettings(s => ({...s, enabled: checked}))}
+            />
           </div>
 
           <div className="space-y-4">
@@ -111,21 +118,36 @@ export default function SettingsPage() {
               <div className="space-y-2">
                 <Label htmlFor="first-reminder">First Reminder</Label>
                 <div className="flex items-center gap-2">
-                  <Input id="first-reminder" type="number" defaultValue="90" />
+                  <Input 
+                    id="first-reminder" 
+                    type="number" 
+                    value={settings.firstReminder}
+                    onChange={(e) => setSettings(s => ({...s, firstReminder: parseInt(e.target.value) || 0}))}
+                  />
                   <span className="text-sm text-muted-foreground">days before</span>
                 </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="second-reminder">Second Reminder</Label>
                 <div className="flex items-center gap-2">
-                  <Input id="second-reminder" type="number" defaultValue="30" />
+                  <Input 
+                    id="second-reminder" 
+                    type="number" 
+                    value={settings.secondReminder}
+                    onChange={(e) => setSettings(s => ({...s, secondReminder: parseInt(e.target.value) || 0}))}
+                  />
                   <span className="text-sm text-muted-foreground">days before</span>
                 </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="final-reminder">Final Reminder</Label>
                 <div className="flex items-center gap-2">
-                  <Input id="final-reminder" type="number" defaultValue="3" />
+                  <Input 
+                    id="final-reminder" 
+                    type="number" 
+                    value={settings.finalReminder}
+                    onChange={(e) => setSettings(s => ({...s, finalReminder: parseInt(e.target.value) || 0}))}
+                  />
                   <span className="text-sm text-muted-foreground">days before</span>
                 </div>
               </div>
