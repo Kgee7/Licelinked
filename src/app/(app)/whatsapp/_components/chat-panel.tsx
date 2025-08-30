@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Paperclip, SendHorizontal, Bot, User } from 'lucide-react';
+import { Paperclip, SendHorizontal, Bot, User, X } from 'lucide-react';
 import { automatedAIResponseWithData } from '@/ai/flows/whatsapp-response-generator';
 import { summarizeWhatsappConversation } from '@/ai/flows/whatsapp-message-summarizer';
 import { nanoid } from 'nanoid';
@@ -21,6 +21,10 @@ export interface Message {
   id: string;
   role: 'user' | 'assistant' | 'system';
   content: string;
+  media?: {
+    type: 'image' | 'video';
+    url: string;
+  }
 }
 
 interface ChatPanelProps {
@@ -51,9 +55,11 @@ const formatAllCompanyDataForAI = (companies: Company[]) => {
 export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [input, setInput] = useState('');
+  const [media, setMedia] = useState<{type: 'image' | 'video', url: string} | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isBotActive, setIsBotActive] = useState(true);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const companies = useAtomValue(companiesAtom);
 
@@ -61,7 +67,7 @@ export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
     if (scrollAreaRef.current) {
       scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
     }
-  }, [messages]);
+  }, [messages, media]);
   
   const handleSummarize = async () => {
     setIsLoading(true);
@@ -82,13 +88,41 @@ export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
   };
 
 
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const url = e.target?.result as string;
+        if (file.type.startsWith('image/')) {
+          setMedia({ type: 'image', url });
+        } else if (file.type.startsWith('video/')) {
+          setMedia({ type: 'video', url });
+        } else {
+            toast({
+                variant: 'destructive',
+                title: 'Unsupported File Type',
+                description: 'Please select an image or video file.'
+            })
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!input.trim() || isLoading) return;
+    if ((!input.trim() && !media) || isLoading) return;
 
-    const userMessage: Message = { id: nanoid(), role: 'user', content: input };
+    const userMessage: Message = { 
+      id: nanoid(), 
+      role: 'user', 
+      content: input,
+      ...(media && { media })
+    };
     setMessages(prev => [...prev, userMessage]);
     setInput('');
+    setMedia(null);
     
     if (!isBotActive) return;
 
@@ -98,7 +132,8 @@ export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
         const allCompanyDataForAI = formatAllCompanyDataForAI(companies);
         const result = await automatedAIResponseWithData({ 
           query: input, 
-          allCompanies: allCompanyDataForAI
+          allCompanies: allCompanyDataForAI,
+          media: media?.url
         });
         const aiMessage: Message = { id: nanoid(), role: 'assistant', content: result.response };
         setMessages(prev => [...prev, aiMessage]);
@@ -132,6 +167,12 @@ export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
                 'max-w-xs rounded-lg p-3 text-sm',
                 message.role === 'user' ? 'bg-primary text-primary-foreground' : (message.role === 'system' ? 'bg-muted/50 border' : 'bg-muted')
               )}>
+                {message.media?.type === 'image' && (
+                  <img src={message.media.url} alt="Uploaded content" className="mb-2 rounded-md max-h-60" />
+                )}
+                {message.media?.type === 'video' && (
+                  <video src={message.media.url} controls className="mb-2 rounded-md max-h-60" />
+                )}
                 {message.content}
               </div>
               {message.role === 'user' && (
@@ -164,6 +205,34 @@ export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
             </div>
         </div>
         <form onSubmit={handleSubmit} className="relative">
+          <input 
+            type="file" 
+            ref={fileInputRef} 
+            className="hidden" 
+            onChange={handleFileChange}
+            accept="image/*,video/*"
+          />
+          {media && (
+            <div className="absolute bottom-full left-0 mb-2 w-full bg-muted p-2 rounded-md">
+                <div className="relative">
+                    {media.type === 'image' && (
+                        <img src={media.url} alt="Preview" className="max-h-24 rounded-md" />
+                    )}
+                    {media.type === 'video' && (
+                        <video src={media.url} controls className="max-h-24 rounded-md" />
+                    )}
+                    <Button 
+                        type="button" 
+                        variant="ghost" 
+                        size="icon" 
+                        className="absolute top-0 right-0 h-6 w-6 bg-black/50 hover:bg-black/75 text-white"
+                        onClick={() => setMedia(null)}
+                    >
+                        <X className="h-4 w-4" />
+                    </Button>
+                </div>
+            </div>
+          )}
           <Textarea
             placeholder="Type your message here..."
             className="min-h-[48px] w-full rounded-2xl p-4 pr-24"
@@ -177,10 +246,16 @@ export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
             }}
           />
           <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
-            <Button type="button" size="icon" variant="ghost">
+            <Button 
+                type="button" 
+                size="icon" 
+                variant="ghost"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isLoading}
+            >
               <Paperclip className="h-5 w-5" />
             </Button>
-            <Button type="submit" size="icon" disabled={!input.trim() || isLoading}>
+            <Button type="submit" size="icon" disabled={(!input.trim() && !media) || isLoading}>
               <SendHorizontal className="h-5 w-5" />
             </Button>
           </div>
