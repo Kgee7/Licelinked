@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Paperclip, SendHorizontal, Bot, User, X, Mic } from 'lucide-react';
+import { Paperclip, SendHorizontal, Bot, User, X, Mic, FileText } from 'lucide-react';
 import { automatedAIResponseWithData } from '@/ai/flows/whatsapp-response-generator';
 import { summarizeWhatsappConversation } from '@/ai/flows/whatsapp-message-summarizer';
 import { nanoid } from 'nanoid';
@@ -16,6 +16,7 @@ import { companiesAtom } from '@/lib/data';
 import type { Company } from '@/lib/types';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { TemplateDialog } from './template-dialog';
 
 export interface Message {
   id: string;
@@ -58,6 +59,7 @@ export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
   const [media, setMedia] = useState<{type: 'image' | 'video' | 'audio', url: string} | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isBotActive, setIsBotActive] = useState(true);
+  const [isTemplateModalOpen, setTemplateModalOpen] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -159,18 +161,17 @@ export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
   const handleMicRelease = () => {
     stopRecording();
   };
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if ((!input.trim() && !media) || isLoading) return;
-
+  
+  const sendMessage = async (content: string, mediaFile: typeof media = null) => {
     const userMessage: Message = { 
       id: nanoid(), 
       role: 'user', 
-      content: input,
-      ...(media && { media })
+      content: content,
+      ...(mediaFile && { media: mediaFile })
     };
     setMessages(prev => [...prev, userMessage]);
+    
+    // Clear inputs after sending
     setInput('');
     setMedia(null);
     
@@ -181,9 +182,9 @@ export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
     try {
         const allCompanyDataForAI = formatAllCompanyDataForAI(companies);
         const result = await automatedAIResponseWithData({ 
-          query: input, 
+          query: content, 
           allCompanies: allCompanyDataForAI,
-          media: media?.url
+          media: mediaFile?.url
         });
         const aiMessage: Message = { id: nanoid(), role: 'assistant', content: result.response };
         setMessages(prev => [...prev, aiMessage]);
@@ -199,6 +200,17 @@ export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
     } finally {
         setIsLoading(false);
     }
+  };
+
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if ((!input.trim() && !media) || isLoading) return;
+    sendMessage(input, media);
+  };
+  
+  const handleSendTemplate = (message: string) => {
+    sendMessage(message, null);
   };
   
 
@@ -226,7 +238,7 @@ export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
                 {message.media?.type === 'audio' && (
                   <audio src={message.media.url} controls className="mb-2 w-full" />
                 )}
-                {message.content}
+                <p className="whitespace-pre-wrap">{message.content}</p>
               </div>
               {message.role === 'user' && (
                 <Avatar className="h-8 w-8">
@@ -249,7 +261,14 @@ export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
       </div>
       <div className="border-t bg-background p-4">
         <div className="flex items-center justify-between mb-2">
-            <Button variant="outline" size="sm" onClick={handleSummarize} disabled={isLoading}>Summarize Conversation</Button>
+            <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" onClick={handleSummarize} disabled={isLoading}>Summarize Conversation</Button>
+                <Button variant="outline" size="sm" onClick={() => setTemplateModalOpen(true)} disabled={isLoading}>
+                    <FileText className="mr-2 h-4 w-4" />
+                    Use Template
+                </Button>
+                <TemplateDialog isOpen={isTemplateModalOpen} onOpenChange={setTemplateModalOpen} onSend={handleSendTemplate} />
+            </div>
             <div className="flex items-center space-x-2">
               <Switch id="bot-switch" checked={isBotActive} onCheckedChange={setIsBotActive} />
               <Label htmlFor="bot-switch" className="text-xs text-muted-foreground">
