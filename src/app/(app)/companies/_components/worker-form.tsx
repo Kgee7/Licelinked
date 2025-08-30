@@ -126,6 +126,19 @@ export function WorkerForm({ worker, companyId, onSave }: WorkerFormProps) {
         />
         <FormField
           control={form.control}
+          name="driversLicenseNumber"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Driver's License No. (Optional)</FormLabel>
+              <FormControl>
+                <Input placeholder="987654321" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
           name="passportExpiration"
           render={({ field }) => (
             <FormItem className="flex flex-col">

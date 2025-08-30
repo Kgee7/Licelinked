@@ -1,3 +1,4 @@
+'use server';
 export type License = {
   id: string;
   type:
@@ -30,6 +31,9 @@ export type Company = {
   id: string;
   name: string;
   subscriptionStatus: 'Active' | 'Inactive';
+  civilAffairsSignature: boolean;
+  trafficSignature: boolean;
+  customsSignature: boolean;
   licenses: License[];
   workers: Worker[];
 };

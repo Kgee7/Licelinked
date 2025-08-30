@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { companiesAtom } from "@/lib/data";
-import { Edit, PlusCircle, Trash2 } from 'lucide-react';
+import { Edit, PlusCircle, Trash2, Check, X } from 'lucide-react';
 import { format } from 'date-fns';
 import {
   Dialog,
@@ -102,6 +102,17 @@ export default function CompanyDetailPage() {
     }
   };
 
+  const SignatureStatus = ({ label, approved }: { label: string; approved: boolean }) => (
+    <div className="flex items-center gap-2 text-sm">
+      {approved ? (
+        <Check className="h-4 w-4 text-green-600" />
+      ) : (
+        <X className="h-4 w-4 text-destructive" />
+      )}
+      <span className={approved ? 'text-foreground' : 'text-muted-foreground'}>{label}</span>
+    </div>
+  );
+
   const AddButtonDialog = () => {
     if (activeTab === 'licenses') {
       return (
@@ -166,6 +177,14 @@ export default function CompanyDetailPage() {
             </Badge>
           </CardDescription>
         </CardHeader>
+        <CardContent>
+            <h3 className="text-md font-semibold mb-2">Approved Signatures</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <SignatureStatus label="Civil Affairs" approved={company.civilAffairsSignature} />
+                <SignatureStatus label="Traffic" approved={company.trafficSignature} />
+                <SignatureStatus label="Customs" approved={company.customsSignature} />
+            </div>
+        </CardContent>
       </Card>
 
       <Tabs defaultValue="licenses" onValueChange={setActiveTab}>
@@ -250,6 +269,7 @@ export default function CompanyDetailPage() {
                     <TableHead>Name</TableHead>
                     <TableHead>Civil ID</TableHead>
                     <TableHead>Passport No.</TableHead>
+                    <TableHead>Driver's License</TableHead>
                     <TableHead>Passport Exp.</TableHead>
                     <TableHead>Residency Exp.</TableHead>
                     <TableHead><span className="sr-only">Actions</span></TableHead>
@@ -261,6 +281,7 @@ export default function CompanyDetailPage() {
                       <TableCell className="font-medium">{worker.name}</TableCell>
                       <TableCell>{worker.civilId}</TableCell>
                       <TableCell>{worker.passportNumber}</TableCell>
+                      <TableCell>{worker.driversLicenseNumber || 'N/A'}</TableCell>
                       <TableCell>{format(worker.passportExpiration, 'PPP')}</TableCell>
                       <TableCell>{format(worker.residencyExpiration, 'PPP')}</TableCell>
                       <TableCell className="text-right">

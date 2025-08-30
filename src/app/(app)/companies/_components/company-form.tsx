@@ -11,10 +11,14 @@ import { useToast } from '@/hooks/use-toast';
 import type { Company } from '@/lib/types';
 import { useSetAtom } from 'jotai';
 import { companiesAtom } from '@/lib/data';
+import { Switch } from '@/components/ui/switch';
 
 const companyFormSchema = z.object({
   name: z.string().min(1, 'Company name is required'),
   subscriptionStatus: z.enum(['Active', 'Inactive']),
+  civilAffairsSignature: z.boolean(),
+  trafficSignature: z.boolean(),
+  customsSignature: z.boolean(),
 });
 
 type CompanyFormValues = z.infer<typeof companyFormSchema>;
@@ -33,6 +37,9 @@ export function CompanyForm({ company, onSave }: CompanyFormProps) {
     defaultValues: {
       name: company?.name || '',
       subscriptionStatus: company?.subscriptionStatus || 'Active',
+      civilAffairsSignature: company?.civilAffairsSignature || false,
+      trafficSignature: company?.trafficSignature || false,
+      customsSignature: company?.customsSignature || false,
     },
   });
 
@@ -98,6 +105,51 @@ export function CompanyForm({ company, onSave }: CompanyFormProps) {
             </FormItem>
           )}
         />
+        <div className="space-y-4">
+          <FormLabel>Approved Signatures</FormLabel>
+          <FormField
+            control={form.control}
+            name="civilAffairsSignature"
+            render={({ field }) => (
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                    <div className="space-y-0.5">
+                        <FormLabel>Civil Affairs</FormLabel>
+                    </div>
+                    <FormControl>
+                        <Switch checked={field.value} onCheckedChange={field.onChange} />
+                    </FormControl>
+                </FormItem>
+            )}
+            />
+            <FormField
+            control={form.control}
+            name="trafficSignature"
+            render={({ field }) => (
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                    <div className="space-y-0.5">
+                        <FormLabel>Traffic</FormLabel>
+                    </div>
+                    <FormControl>
+                        <Switch checked={field.value} onCheckedChange={field.onChange} />
+                    </FormControl>
+                </FormItem>
+            )}
+            />
+            <FormField
+            control={form.control}
+            name="customsSignature"
+            render={({ field }) => (
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                    <div className="space-y-0.5">
+                        <FormLabel>Customs</FormLabel>
+                    </div>
+                    <FormControl>
+                        <Switch checked={field.value} onCheckedChange={field.onChange} />
+                    </FormControl>
+                </FormItem>
+            )}
+            />
+        </div>
         <Button type="submit">Save company</Button>
       </form>
     </Form>
