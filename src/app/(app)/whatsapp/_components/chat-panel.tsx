@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Paperclip, SendHorizontal, Bot, User, X } from 'lucide-react';
+import { Paperclip, SendHorizontal, Bot, User, X, Mic } from 'lucide-react';
 import { automatedAIResponseWithData } from '@/ai/flows/whatsapp-response-generator';
 import { summarizeWhatsappConversation } from '@/ai/flows/whatsapp-message-summarizer';
 import { nanoid } from 'nanoid';
@@ -22,7 +22,7 @@ export interface Message {
   role: 'user' | 'assistant' | 'system';
   content: string;
   media?: {
-    type: 'image' | 'video';
+    type: 'image' | 'video' | 'audio';
     url: string;
   }
 }
@@ -55,11 +55,13 @@ const formatAllCompanyDataForAI = (companies: Company[]) => {
 export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [input, setInput] = useState('');
-  const [media, setMedia] = useState<{type: 'image' | 'video', url: string} | null>(null);
+  const [media, setMedia] = useState<{type: 'image' | 'video' | 'audio', url: string} | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isBotActive, setIsBotActive] = useState(true);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const [isRecording, setIsRecording] = useState(false);
   const { toast } = useToast();
   const companies = useAtomValue(companiesAtom);
 
@@ -108,6 +110,54 @@ export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mediaRecorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = mediaRecorder;
+      const audioChunks: Blob[] = [];
+      
+      mediaRecorder.ondataavailable = event => {
+        audioChunks.push(event.data);
+      };
+      
+      mediaRecorder.onstop = () => {
+        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+        const reader = new FileReader();
+        reader.readAsDataURL(audioBlob);
+        reader.onloadend = () => {
+          const base64data = reader.result as string;
+          setMedia({ type: 'audio', url: base64data });
+        };
+      };
+      
+      mediaRecorder.start();
+      setIsRecording(true);
+    } catch (error) {
+      console.error("Microphone access denied:", error);
+      toast({
+        variant: 'destructive',
+        title: 'Microphone Access Denied',
+        description: 'Please enable microphone permissions in your browser settings.',
+      });
+    }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+    }
+  };
+  
+  const handleMicPress = () => {
+    startRecording();
+  };
+
+  const handleMicRelease = () => {
+    stopRecording();
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -173,6 +223,9 @@ export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
                 {message.media?.type === 'video' && (
                   <video src={message.media.url} controls className="mb-2 rounded-md max-h-60" />
                 )}
+                {message.media?.type === 'audio' && (
+                  <audio src={message.media.url} controls className="mb-2 w-full" />
+                )}
                 {message.content}
               </div>
               {message.role === 'user' && (
@@ -221,6 +274,9 @@ export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
                     {media.type === 'video' && (
                         <video src={media.url} controls className="max-h-24 rounded-md" />
                     )}
+                    {media.type === 'audio' && (
+                        <audio src={media.url} controls className="h-10 w-full" />
+                    )}
                     <Button 
                         type="button" 
                         variant="ghost" 
@@ -235,7 +291,7 @@ export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
           )}
           <Textarea
             placeholder="Type your message here..."
-            className="min-h-[48px] w-full rounded-2xl p-4 pr-24"
+            className="min-h-[48px] w-full rounded-2xl p-4 pr-32"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
@@ -254,6 +310,18 @@ export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
                 disabled={isLoading}
             >
               <Paperclip className="h-5 w-5" />
+            </Button>
+             <Button 
+                type="button" 
+                size="icon" 
+                variant={isRecording ? "destructive" : "ghost"}
+                onMouseDown={handleMicPress}
+                onMouseUp={handleMicRelease}
+                onTouchStart={handleMicPress}
+                onTouchEnd={handleMicRelease}
+                disabled={isLoading}
+            >
+              <Mic className="h-5 w-5" />
             </Button>
             <Button type="submit" size="icon" disabled={(!input.trim() && !media) || isLoading}>
               <SendHorizontal className="h-5 w-5" />

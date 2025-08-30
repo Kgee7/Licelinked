@@ -44,7 +44,7 @@ const AutomatedAIResponseWithDataInputSchema = z.object({
   // Add a field to pass the entire dataset to the flow
   allCompanies: z.array(CompanyDataSchema).describe('A list of all companies and their data.'),
   media: z.optional(z.string().describe(
-    "Optional media file (image or video) as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+    "Optional media file (image, video, or audio) as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
   )),
 });
 export type AutomatedAIResponseWithDataInput = z.infer<typeof AutomatedAIResponseWithDataInputSchema>;
@@ -108,7 +108,7 @@ const prompt = ai.definePrompt({
   First, identify the company the user is asking about from their query.
   Then, to get data for that specific company, you must use the getCompanyData tool. You MUST pass the identified company name and the entire 'allCompanies' list to the tool.
   Present the information in a concise and user-friendly format, like a summary.
-  If the user provides an image or video, analyze it and incorporate your analysis into the response.
+  If the user provides an image, video, or audio file, analyze it and incorporate your analysis into the response.
   If the tool returns an error that the company is not found, inform the user politely.
   If you don't have the information for other reasons, respond politely and say you are unable to assist.`, 
   prompt: `The user's query is: "{{query}}". Here is all the available company data: {{json allCompanies}}
