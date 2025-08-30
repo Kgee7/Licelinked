@@ -7,7 +7,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from "
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
 import { FileText, Users, AlertTriangle, CheckCircle, Send } from "lucide-react";
 import { companiesAtom } from "@/lib/data";
-import { format } from "date-fns";
+import { format, differenceInDays } from "date-fns";
 import React from "react";
 import { useAtomValue } from "jotai";
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,52 @@ export default function DashboardPage() {
   const [isSending, setIsSending] = React.useState(false);
 
   const allLicenses = companies.flatMap(c => c.licenses.map(l => ({...l, companyName: c.name})));
-  const expiringSoon = allLicenses.filter(l => l.status === 'Expiring Soon');
+  
+  const expiringSoonItems = React.useMemo(() => {
+    const items: { id: string; companyName: string; type: string; expirationDate: Date; itemType: 'License' | 'Passport' | 'Residency' }[] = [];
+    const today = new Date();
+    
+    companies.forEach(company => {
+      // Check licenses
+      company.licenses.forEach(license => {
+        const daysDiff = differenceInDays(license.expirationDate, today);
+        if (daysDiff >= 0 && daysDiff <= 90) {
+          items.push({
+            id: license.id,
+            companyName: company.name,
+            type: license.type,
+            expirationDate: license.expirationDate,
+            itemType: 'License',
+          });
+        }
+      });
+      // Check workers
+      company.workers.forEach(worker => {
+        const passportDaysDiff = differenceInDays(worker.passportExpiration, today);
+        if (passportDaysDiff >= 0 && passportDaysDiff <= 90) {
+          items.push({
+            id: `${worker.id}-passport`,
+            companyName: company.name,
+            type: `${worker.name}'s Passport`,
+            expirationDate: worker.passportExpiration,
+            itemType: 'Passport',
+          });
+        }
+        const residencyDaysDiff = differenceInDays(worker.residencyExpiration, today);
+        if (residencyDaysDiff >= 0 && residencyDaysDiff <= 90) {
+          items.push({
+            id: `${worker.id}-residency`,
+            companyName: company.name,
+            type: `${worker.name}'s Residency`,
+            expirationDate: worker.residencyExpiration,
+            itemType: 'Residency',
+          });
+        }
+      });
+    });
+    return items.sort((a, b) => a.expirationDate.getTime() - b.expirationDate.getTime());
+  }, [companies]);
+
   const totalCompanies = companies.length;
   const totalWorkers = companies.reduce((acc, company) => acc + company.workers.length, 0);
   const activeSubscriptions = companies.filter(c => c.subscriptionStatus === 'Active').length;
@@ -102,11 +147,11 @@ export default function DashboardPage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Licenses Expiring Soon</CardTitle>
+            <CardTitle className="text-sm font-medium">Items Expiring Soon</CardTitle>
             <AlertTriangle className="h-4 w-4 text-destructive" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{expiringSoon.length}</div>
+            <div className="text-2xl font-bold">{expiringSoonItems.length}</div>
             <p className="text-xs text-muted-foreground">Within the next 90 days</p>
           </CardContent>
         </Card>
@@ -153,16 +198,16 @@ export default function DashboardPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Company</TableHead>
-                  <TableHead>License Type</TableHead>
+                  <TableHead>Item</TableHead>
                   <TableHead>Expires On</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {expiringSoon.slice(0, 5).map((license) => (
-                  <TableRow key={license.id}>
-                    <TableCell className="font-medium">{license.companyName}</TableCell>
-                    <TableCell><Badge variant="outline" className="border-yellow-500 text-yellow-700">{license.type}</Badge></TableCell>
-                    <TableCell>{format(license.expirationDate, 'PPP')}</TableCell>
+                {expiringSoonItems.slice(0, 5).map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell className="font-medium">{item.companyName}</TableCell>
+                    <TableCell><Badge variant="outline" className="border-yellow-500 text-yellow-700">{item.type}</Badge></TableCell>
+                    <TableCell>{format(item.expirationDate, 'PPP')}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

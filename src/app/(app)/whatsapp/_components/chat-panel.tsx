@@ -14,6 +14,8 @@ import { useToast } from '@/hooks/use-toast';
 import { useAtomValue } from 'jotai';
 import { companiesAtom } from '@/lib/data';
 import type { Company } from '@/lib/types';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 
 export interface Message {
   id: string;
@@ -30,6 +32,9 @@ const formatAllCompanyDataForAI = (companies: Company[]) => {
   return companies.map(company => ({
     companyName: company.name,
     subscriptionStatus: company.subscriptionStatus,
+    civilAffairsSignature: company.civilAffairsSignature,
+    trafficSignature: company.trafficSignature,
+    customsSignature: company.customsSignature,
     licenses: company.licenses.map(l => ({
       ...l,
       startDate: l.startDate.toISOString().split('T')[0],
@@ -47,6 +52,7 @@ export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isBotActive, setIsBotActive] = useState(true);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const companies = useAtomValue(companiesAtom);
@@ -83,13 +89,15 @@ export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
     const userMessage: Message = { id: nanoid(), role: 'user', content: input };
     setMessages(prev => [...prev, userMessage]);
     setInput('');
+    
+    if (!isBotActive) return;
+
     setIsLoading(true);
     
     try {
         const allCompanyDataForAI = formatAllCompanyDataForAI(companies);
         const result = await automatedAIResponseWithData({ 
           query: input, 
-          companyName: 'Innovate Solutions Ltd.',
           allCompanies: allCompanyDataForAI
         });
         const aiMessage: Message = { id: nanoid(), role: 'assistant', content: result.response };
@@ -148,9 +156,11 @@ export function ChatPanel({ initialMessages = [] }: ChatPanelProps) {
       <div className="border-t bg-background p-4">
         <div className="flex items-center justify-between mb-2">
             <Button variant="outline" size="sm" onClick={handleSummarize} disabled={isLoading}>Summarize Conversation</Button>
-            <div>
-            <span className="text-xs text-muted-foreground mr-2">Stop Bot</span>
-            {/* Switch component will go here */}
+            <div className="flex items-center space-x-2">
+              <Switch id="bot-switch" checked={isBotActive} onCheckedChange={setIsBotActive} />
+              <Label htmlFor="bot-switch" className="text-xs text-muted-foreground">
+                {isBotActive ? 'Bot Active' : 'Bot Inactive'}
+              </Label>
             </div>
         </div>
         <form onSubmit={handleSubmit} className="relative">

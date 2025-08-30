@@ -1,8 +1,8 @@
 'use server';
 /**
- * @fileOverview A flow to identify and send reminders for expiring licenses.
+ * @fileOverview A flow to identify and send reminders for expiring licenses and documents.
  *
- * - sendExpirationReminders - Identifies companies with expiring licenses and sends reminders.
+ * - sendExpirationReminders - Identifies items with upcoming expirations and sends reminders.
  * - SendExpirationRemindersInput - The input type for the flow.
  * - SendExpirationRemindersOutput - The return type for the flow.
  */
@@ -41,6 +41,9 @@ const CompanySchema = z.object({
   subscriptionStatus: z.enum(['Active', 'Inactive']),
   licenses: z.array(LicenseSchema),
   workers: z.array(WorkerSchema),
+  civilAffairsSignature: z.boolean(),
+  trafficSignature: z.boolean(),
+  customsSignature: z.boolean(),
 });
 
 const NotificationSettingsSchema = z.object({
@@ -97,18 +100,31 @@ const sendExpirationRemindersFlow = ai.defineFlow(
     for (const company of companies) {
         if(company.subscriptionStatus !== 'Active') continue;
 
-        const licensesToRemind = company.licenses.filter(license => {
+        let reminderMessages: string[] = [];
+
+        // Check licenses
+        company.licenses.forEach(license => {
             const daysUntilExpiration = differenceInDays(license.expirationDate, today);
-            return daysUntilExpiration > 0 && reminderIntervals.includes(daysUntilExpiration);
+            if (daysUntilExpiration > 0 && reminderIntervals.includes(daysUntilExpiration)) {
+                reminderMessages.push(`- ${license.type} license, expiring on ${format(license.expirationDate, 'PPP')} (${daysUntilExpiration} days).`);
+            }
         });
 
-        if (licensesToRemind.length > 0) {
-            // Construct and send a single message for all expiring licenses for this company
-            const licenseDetails = licensesToRemind.map(l => 
-                `- ${l.type} license, expiring on ${format(l.expirationDate, 'PPP')} (${differenceInDays(l.expirationDate, today)} days).`
-            ).join('\n');
-            
-            const message = `Reminder for ${company.name}:\nThe following licenses require your attention:\n${licenseDetails}\nPlease take action to renew them.`;
+        // Check worker documents
+        company.workers.forEach(worker => {
+            const daysUntilPassportExp = differenceInDays(worker.passportExpiration, today);
+            if (daysUntilPassportExp > 0 && reminderIntervals.includes(daysUntilPassportExp)) {
+                reminderMessages.push(`- ${worker.name}'s Passport, expiring on ${format(worker.passportExpiration, 'PPP')} (${daysUntilPassportExp} days).`);
+            }
+            const daysUntilResidencyExp = differenceInDays(worker.residencyExpiration, today);
+            if (daysUntilResidencyExp > 0 && reminderIntervals.includes(daysUntilResidencyExp)) {
+                reminderMessages.push(`- ${worker.name}'s Residency, expiring on ${format(worker.residencyExpiration, 'PPP')} (${daysUntilResidencyExp} days).`);
+            }
+        });
+
+        if (reminderMessages.length > 0) {
+            const messageDetails = reminderMessages.join('\n');
+            const message = `Reminder for ${company.name}:\nThe following items require your attention:\n${messageDetails}\nPlease take action to renew them.`;
             
             await sendWhatsAppMessage(company.name, message);
             sentRemindersCount++;

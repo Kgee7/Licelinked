@@ -26,6 +26,7 @@ const WorkerSchema = z.object({
   passportNumber: z.string().describe('Passport number'),
   passportExpiration: z.string().describe('Passport expiration date'),
   residencyExpiration: z.string().describe('Residency expiration date'),
+  driversLicenseNumber: z.string().describe("Driver's license number"),
 });
 
 const CompanyDataSchema = z.object({
@@ -33,11 +34,13 @@ const CompanyDataSchema = z.object({
   subscriptionStatus: z.string().describe('Subscription status of the company'),
   licenses: z.array(LicenseSchema).describe('List of licenses for the company'),
   workers: z.array(WorkerSchema).describe('List of workers employed by the company'),
+  civilAffairsSignature: z.boolean().describe('Signature approval for Civil Affairs'),
+  trafficSignature: z.boolean().describe('Signature approval for Traffic'),
+  customsSignature: z.boolean().describe('Signature approval for Customs'),
 });
 
 const AutomatedAIResponseWithDataInputSchema = z.object({
   query: z.string().describe('The user query from WhatsApp'),
-  companyName: z.string().describe('The name of the company the user is asking about'),
   // Add a field to pass the entire dataset to the flow
   allCompanies: z.array(CompanyDataSchema).describe('A list of all companies and their data.'),
 });
@@ -53,6 +56,9 @@ const formatCompanyDataForAI = (company: Company) => {
   return {
     companyName: company.name,
     subscriptionStatus: company.subscriptionStatus,
+    civilAffairsSignature: company.civilAffairsSignature,
+    trafficSignature: company.trafficSignature,
+    customsSignature: company.customsSignature,
     licenses: company.licenses.map(l => ({
       ...l,
       startDate: l.startDate.toISOString().split('T')[0],
@@ -79,7 +85,7 @@ const getCompanyData = ai.defineTool(
   },
   async (input) => {
     console.log(`Searching for company data for ${input.companyName}`);
-    const company = input.allCompanies.find(c => c.companyName.toLowerCase() === input.companyName.toLowerCase());
+    const company = input.allCompanies.find(c => c.companyName.toLowerCase().includes(input.companyName.toLowerCase()));
     
     if (company) {
       return company;
@@ -96,11 +102,12 @@ const prompt = ai.definePrompt({
   tools: [getCompanyData],
   system: `You are a helpful AI chatbot assistant responding to user queries on WhatsApp.
   You have access to company data and can use it to answer questions about licenses and employees.
-  To get data for a specific company, you must use the getCompanyData tool. You MUST pass the user's requested company name and the entire 'allCompanies' list to the tool.
+  First, identify the company the user is asking about from their query.
+  Then, to get data for that specific company, you must use the getCompanyData tool. You MUST pass the identified company name and the entire 'allCompanies' list to the tool.
   Present the information in a concise and user-friendly format, like a summary.
   If the tool returns an error that the company is not found, inform the user politely.
   If you don't have the information for other reasons, respond politely and say you are unable to assist.`, 
-  prompt: `The user is asking about the company: "{{companyName}}". Here is their query: "{{query}}". Here is all the available company data: {{json allCompanies}}`,
+  prompt: `The user's query is: "{{query}}". Here is all the available company data: {{json allCompanies}}`,
   config: {
     safetySettings: [
       {
