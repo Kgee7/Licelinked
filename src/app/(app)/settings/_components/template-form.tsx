@@ -84,7 +84,7 @@ export function TemplateForm({ template, onSave }: TemplateFormProps) {
               <FormControl>
                 <Textarea placeholder="Hello {{name}}, welcome to our service!" {...field} rows={5} />
               </FormControl>
-               <p className="text-xs text-muted-foreground">Use variables like `{{companyName}}` or `{{workerName}}`.</p>
+               <p className="text-xs text-muted-foreground">Use variables like `{'{{companyName}}'}` or `{'{{workerName}}'}`.</p>
               <FormMessage />
             </FormItem>
           )}
