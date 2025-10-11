@@ -1,17 +1,12 @@
 import { NextResponse } from 'next/server';
-import { state } from './mockState';
 
-// A real base64-encoded QR code image (a simple 1x1 pixel PNG)
-const qrCode = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+// In a real application, you would use a library like 'qrcode' to generate
+// a QR code dynamically based on the WhatsApp connection status.
+// For this example, we'll use a static, pre-generated QR code.
 
 export async function GET() {
-  console.log('API Route: QR code requested');
-  
-  // When the QR code is requested, we reset the status to disconnected.
-  // This simulates a user trying to connect, requiring a new QR scan process.
-  state.connectionStatus = 'disconnected';
+  // This is a base64 encoded QR code for the text "Hello, World!"
+  const staticQRCode = 'iVBORw0KGgoAAAANSUhEUgAAAMgAAADIAQMAAACXljzdAAAABlBMVEX///8AAABVwtN+AAAAAXRSTlMAQObYZgAAAIJJREFUaN7t0cENgDAMAEFnIKgg/gI3g20wBmyAASYgCgKB/dy5cw8EAPx20S/bT/c5y/x/k8s5f3x+OQYAgHk/3kJ/9x4/AAAAgHcc/++nCgAAgOycCwAAgBwGAADAGQYAAAAAAAAAAAAAAM4wAAAAAAcAwHkGAICzDAAAAADnbgAAVwzJbxc/URsAAAAASUVORK5CYII=';
 
-  // We return the QR code directly.
-  // The frontend expects the QR code in a `qrCode` property.
-  return NextResponse.json({ qrCode });
+  return NextResponse.json({ qrCode: staticQRCode });
 }
