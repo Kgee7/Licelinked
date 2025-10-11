@@ -22,19 +22,59 @@ import { TemplateForm } from './_components/template-form';
 
 export default function SettingsPage() {
   const [isConnected, setIsConnected] = React.useState(false);
+  const [qrCode, setQrCode] = React.useState('');
+  const [isLoadingQr, setIsLoadingQr] = React.useState(true);
   const [settings, setSettings] = useAtom(notificationSettingsAtom);
   const [templates, setTemplates] = useAtom(messageTemplatesAtom);
   const [isTemplateModalOpen, setTemplateModalOpen] = React.useState(false);
   const [selectedTemplate, setSelectedTemplate] = React.useState<MessageTemplate | undefined>(undefined);
   const { toast } = useToast();
 
-  const handleConnectionToggle = () => {
-    setIsConnected(!isConnected);
-    toast({
-      title: `WhatsApp ${!isConnected ? 'Connected' : 'Disconnected'}`,
-      description: `Your account has been successfully ${!isConnected ? 'linked' : 'unlinked'}.`,
-    });
-  };
+  React.useEffect(() => {
+    async function fetchQrCode() {
+      if (!isConnected) {
+        setIsLoadingQr(true);
+        try {
+          const response = await fetch('/api/qr');
+          const data = await response.json();
+          if (data.qrCode) {
+            setQrCode(`data:image/png;base64,${data.qrCode}`);
+          } else {
+            throw new Error('QR code not found in response');
+          }
+        } catch (error) {
+          console.error('Failed to fetch QR code:', error);
+          toast({
+            variant: 'destructive',
+            title: 'Failed to Load QR Code',
+            description: 'Could not connect to the WhatsApp service. Please ensure the backend is running.',
+          });
+        } finally {
+          setIsLoadingQr(false);
+        }
+      }
+    }
+
+    fetchQrCode();
+    
+    // Check connection status periodically
+    const interval = setInterval(async () => {
+        try {
+            const response = await fetch('/api/qr-status');
+            const data = await response.json();
+            if (data.status === 'connected') {
+                setIsConnected(true);
+                clearInterval(interval);
+            }
+        } catch (error) {
+            // Silently fail, the error toast will show on initial load
+        }
+    }, 5000); // Check every 5 seconds
+
+    return () => clearInterval(interval);
+
+  }, [isConnected, toast]);
+
 
   const handleSavePreferences = () => {
     toast({
@@ -76,14 +116,18 @@ export default function SettingsPage() {
           {!isConnected ? (
              <div className="flex flex-col md:flex-row items-center gap-6">
                 <div className="flex-shrink-0">
-                    <Image
-                    src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=Connect%20to%20LiceSinkIn%20WhatsApp"
-                    width={200}
-                    height={200}
-                    alt="WhatsApp QR Code"
-                    className="rounded-lg border p-1"
-                    data-ai-hint="qr code"
-                    />
+                    {isLoadingQr ? (
+                      <div className="h-[200px] w-[200px] animate-pulse bg-muted rounded-lg" />
+                    ) : (
+                      <Image
+                        src={qrCode}
+                        width={200}
+                        height={200}
+                        alt="WhatsApp QR Code"
+                        className="rounded-lg border p-1"
+                        data-ai-hint="qr code"
+                      />
+                    )}
                 </div>
                 <div className="space-y-4">
                     <h3 className="font-semibold text-lg">Scan to connect</h3>
@@ -94,7 +138,6 @@ export default function SettingsPage() {
                     <br />
                     3. Tap on 'Link a Device' and scan the QR code.
                     </p>
-                    <Button onClick={handleConnectionToggle}>Simulate Connection</Button>
                 </div>
             </div>
           ) : (
@@ -103,9 +146,7 @@ export default function SettingsPage() {
                 <AlertTitle>WhatsApp Connected</AlertTitle>
                 <AlertDescription className="flex items-center justify-between">
                     <span>Your account is successfully linked.</span>
-                    <Button variant="destructive" size="sm" onClick={handleConnectionToggle}>
-                    Disconnect
-                    </Button>
+                    <p className="text-sm text-muted-foreground">You can now use the WhatsApp Chat feature.</p>
                 </AlertDescription>
             </Alert>
           )}
@@ -208,7 +249,7 @@ export default function SettingsPage() {
                     <DialogTitle>{selectedTemplate ? 'Edit Template' : 'Add New Template'}</DialogTitle>
                     <DialogDescription>
                         {selectedTemplate ? 'Update the details for this template.' : 'Create a new reusable message template.'}
-                    </DialogDescription>
+                    </Description>
                     </DialogHeader>
                     <TemplateForm 
                         template={selectedTemplate} 
