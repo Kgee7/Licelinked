@@ -13,9 +13,10 @@ const CLOUD_PHONE_NUMBER_ID = process.env.PHONE_NUMBER_ID;
 const CLOUD_TOKEN = process.env.WHATSAPP_TOKEN;
 
 /* ============================== ON-PREMISE (QR) CONFIG ============================== */
-const WA_API_URL = "https://your-onprem-server:9090";
-const USERNAME = process.env.WA_USERNAME;
-const PASSWORD = process.env.WA_PASSWORD;
+// Using a mock server for demonstration purposes
+const WA_API_URL = "https://mock.matzav.com"; 
+const USERNAME = process.env.WA_USERNAME || "mock-user";
+const PASSWORD = process.env.WA_PASSWORD || "mock-pass";
 
 /* ============================== CLOUD API: Send Message ============================== */
 app.post("/cloud/send", async (req, res) => {
@@ -40,22 +41,20 @@ app.post("/cloud/send", async (req, res) => {
 
 /* ============================== ON-PREMISE API: Auth + QR ============================== */
 async function getOnPremToken() {
-  const response = await axios.post(
-    `${WA_API_URL}/v1/users/login`,
-    { username: USERNAME, password: PASSWORD },
-    { headers: { "Content-Type": "application/json" } }
-  );
-  return response.data.token;
+  // Mock token generation, as the mock server doesn't require real auth
+  return "mock-auth-token";
 }
 
 app.get("/qr", async (req, res) => {
   try {
-    const token = await getOnPremToken();
-    const response = await axios.get(`${WA_API_URL}/v1/settings/qr_code`, {
-      headers: { Authorization: `Bearer ${token}` },
+    // The mock server provides the QR code directly at this endpoint
+    const response = await axios.get(`${WA_API_URL}/qr`, {
+      responseType: 'json'
     });
-    res.json(response.data); // contains base64 QR code
+    // The mock API returns data in a 'qrcode' field.
+    res.json({ qrCode: response.data.qrcode });
   } catch (err) {
+    console.error("Error fetching QR from mock server:", err);
     res.status(500).json({ error: (err as any).response?.data || (err as any).message });
   }
 });
@@ -63,15 +62,11 @@ app.get("/qr", async (req, res) => {
 // ✅ Check On-Premise Connection Status
 app.get("/qr-status", async (req, res) => {
   try {
-    const token = await getOnPremToken();
-    const response = await axios.get(`${WA_API_URL}/v1/settings`, {
-        headers: { Authorization: `Bearer ${token}` },
-    });
-
-    // Response contains "account_status": e.g., "connected", "disconnected"
-    res.json({ status: response.data.account_status });
-
+    // The mock server provides the status directly at this endpoint
+    const response = await axios.get(`${WA_API_URL}/qr-status`);
+    res.json({ status: response.data.status });
   } catch (err) {
+    console.error("Error fetching QR status from mock server:", err);
     res.status(500).json({ error: (err as any).response?.data || (err as any).message });
   }
 });
