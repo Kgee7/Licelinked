@@ -45,30 +45,70 @@ async function getOnPremToken() {
   return "mock-auth-token";
 }
 
+let connectionStatus = 'disconnected';
+let qrCodeCache = '';
+
+// This endpoint simulates fetching the QR code from the mock server and caches it.
+const refreshQrCode = async () => {
+    try {
+        const response = await axios.get(`${WA_API_URL}/qr`);
+        qrCodeCache = response.data.qrcode;
+        connectionStatus = 'disconnected'; // When a new QR is fetched, status resets
+        console.log("Fetched new QR code.");
+    } catch (err) {
+        console.error("Error fetching QR from mock server:", err);
+        qrCodeCache = ''; // Clear cache on error
+    }
+};
+
+// This simulates the user scanning the QR code and the connection status changing.
+const simulateConnection = async () => {
+    try {
+        const response = await axios.get(`${WA_API_URL}/qr-status`);
+        if (response.data.status === 'connected') {
+            connectionStatus = 'connected';
+            console.log("Simulated connection successful.");
+        }
+    } catch(err) {
+        console.error("Error fetching QR status from mock server:", err);
+    }
+}
+
+
 app.get("/qr", async (req, res) => {
-  try {
-    // The mock server provides the QR code directly at this endpoint
-    const response = await axios.get(`${WA_API_URL}/qr`, {
-      responseType: 'json'
-    });
-    // The mock API returns data in a 'qrcode' field.
-    res.json({ qrCode: response.data.qrcode });
-  } catch (err) {
-    console.error("Error fetching QR from mock server:", err);
-    res.status(500).json({ error: (err as any).response?.data || (err as any).message });
-  }
+    // If status is connected, don't return a QR code
+    if (connectionStatus === 'connected') {
+        return res.json({ qrCode: '' });
+    }
+    // If cache is empty, try to fetch a new one
+    if (!qrCodeCache) {
+        await refreshQrCode();
+    }
+    // Return what's in the cache (it might be empty if the fetch failed)
+    return res.json({ qrCode: qrCodeCache });
 });
 
 // ✅ Check On-Premise Connection Status
 app.get("/qr-status", async (req, res) => {
-  try {
-    // The mock server provides the status directly at this endpoint
-    const response = await axios.get(`${WA_API_URL}/qr-status`);
-    res.json({ status: response.data.status });
-  } catch (err) {
-    console.error("Error fetching QR status from mock server:", err);
-    res.status(500).json({ error: (err as any).response?.data || (err as any).message });
-  }
+    // This logic simulates the user "scanning" the QR and the backend confirming.
+    // In a real scenario, this endpoint would genuinely check with the WhatsApp service.
+    if (connectionStatus !== 'connected') {
+        await simulateConnection();
+    }
+    return res.json({ status: connectionStatus });
 });
 
-app.listen(3001, () => console.log("Backend running on 3001"));
+// Periodically try to get a new QR code in the background if one isn't available
+// This helps recover if the mock service was temporarily down.
+setInterval(() => {
+    if (!qrCodeCache && connectionStatus !== 'connected') {
+        refreshQrCode();
+    }
+}, 10000); // every 10 seconds
+
+
+app.listen(3001, () => {
+    console.log("Backend running on 3001");
+    // Fetch the initial QR code when the server starts.
+    refreshQrCode();
+});
