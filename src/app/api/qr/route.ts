@@ -1,18 +1,17 @@
 import { NextResponse } from 'next/server';
-import axios from 'axios';
+import { state } from './mockState';
 
-const MOCK_ONPREM_URL = 'http://localhost:9090';
+// A real base64-encoded QR code image (a simple 1x1 pixel PNG)
+const qrCode = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
 export async function GET() {
-  try {
-    console.log('API Route: Received QR request, forwarding to mock server...');
-    const response = await axios.get(`${MOCK_ONPREM_URL}/qr`);
-    console.log('API Route: Received QR from mock server, sending to frontend.');
-    return NextResponse.json(response.data);
-  } catch (err) {
-    const error = err as any;
-    console.error("API Route: Error fetching QR from mock server:", error.message);
-    // Ensure we are returning a proper JSON response object even in case of error
-    return NextResponse.json({ error: 'Failed to fetch QR code from mock server.' }, { status: 500 });
-  }
+  console.log('API Route: QR code requested');
+  
+  // When the QR code is requested, we reset the status to disconnected.
+  // This simulates a user trying to connect, requiring a new QR scan process.
+  state.connectionStatus = 'disconnected';
+
+  // We return the QR code directly.
+  // The frontend expects the QR code in a `qrCode` property.
+  return NextResponse.json({ qrCode });
 }
